@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- CI: a GitHub Actions workflow (`.github/workflows/ci.yml`) runs the host unit tests and builds the X4 Pro
+  firmware (with the partition size check) on pushes to `main` and `development` and on pull requests; the
+  firmware is kept as a download for 14 days. On pull requests it also reports changed lines that do not match
+  `.clang-format`, as a warning only.
+
 ## [NeuInk 0.4.3] - 2026-11-11
 
 Two Home and Library fixes, plus a larger Library cover grid.

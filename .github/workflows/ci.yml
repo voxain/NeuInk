@@ -1,0 +1,105 @@
+name: CI
+
+on:
+  push:
+    branches: [main, development]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    name: Host unit tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Configure
+        run: cmake -S test -B build/test -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build/test -j "$(nproc)"
+
+      - name: Run
+        run: ctest --test-dir build/test --output-on-failure -j "$(nproc)"
+
+  firmware:
+    name: Firmware (${{ matrix.env }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        # x4-pro is the only reader tested on hardware. Add default (X3/X4) or
+        # x4-classic here to keep the experimental builds compiling too.
+        env: [x4-pro]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # scripts/git_branch.py reads the branch and commit for the version string.
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            scripts/requirements.txt
+            lib/EpdFont/scripts/requirements.txt
+
+      - name: Cache PlatformIO
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.platformio
+            .pio/libdeps
+          key: pio-${{ matrix.env }}-${{ hashFiles('platformio.ini') }}
+          restore-keys: pio-${{ matrix.env }}-
+
+      - name: Install PlatformIO and build scripts' dependencies
+        run: pip install platformio -r requirements.txt
+
+      - name: Build
+        # check_firmware_size.py fails the build if the image outgrows its partition.
+        run: pio run -e ${{ matrix.env }}
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: firmware-${{ matrix.env }}
+          path: .pio/build/${{ matrix.env }}/firmware-*.bin
+          if-no-files-found: error
+          retention-days: 14
+
+  format:
+    name: Formatting of changed lines (advisory)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Install clang-format 21
+        run: pip install "clang-format>=21,<22"
+
+      # Much of the tree, including upstream code, does not match .clang-format, so only the
+      # lines this pull request changes are checked, and a mismatch is a warning, not a failure.
+      - name: Check changed lines
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git-clang-format --binary "$(command -v clang-format)" --diff \
+            --extensions c,cpp,h,hpp "$BASE_SHA" -- src lib test include freeink-sdk \
+            ':!lib/EpdFont/builtinFonts' ':!lib/expat' ':!lib/miniz' ':!lib/uzlib' > format.diff || true
+          if grep -q '^diff ' format.diff; then
+            echo "::warning title=clang-format::Changed lines do not match .clang-format; see the job log for the diff."
+            cat format.diff
+          else
+            echo "Changed lines match .clang-format."
+          fi
