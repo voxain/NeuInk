@@ -22,6 +22,16 @@ pio run -e default
 
 `pio run` without `-e` builds the X3/X4 and Sticky firmware targets from `platformio.ini`. Use it for a comprehensive build check, but prefer explicit environments while iterating.
 
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on pushes to `main` and `development` and on every pull request:
+
+- **Host unit tests:** the CMake/CTest suites in `test/` (the same as `pio run -t unit-tests`).
+- **Firmware:** `pio run -e x4-pro`, which fails if the image outgrows its partition. The `.bin` is attached
+  to the run as an artifact.
+- **Formatting (pull requests only):** `git clang-format` against the base branch. Much of the tree predates
+  `.clang-format`, so only changed lines are checked, and a mismatch is a warning, not a failure.
+
 ## Flash and monitor
 
 Flash firmware:
