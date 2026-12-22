@@ -27,9 +27,3 @@ measurements: nobody has measured their performance or RAM cost on a device yet.
   size instead (`greetingFontId()` in `VegaTheme.cpp`).
 - If either is not worth it, `git revert` of the commit "Lexend Deca UI font, taller header status row, Vega greeting"
   brings back Inter (the Inter source fonts are still in `lib/EpdFont/builtinFonts/source/Inter`).
-
-## Host tests after the font change
-
-`UiSymbolFallbackTest` still includes `builtinFonts/inter_10_bold.h`, which the Lexend Deca change removed, so it no
-longer builds; point it at the Lexend UI faces. (`font_catalog_index`, `scalable_fonts` and `scalable_font_adapter`
-do not link on the Linux build machine, which lacks libasan.)
