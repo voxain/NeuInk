@@ -123,6 +123,24 @@ void BatteryActivity::render(RenderLock&&) {
                      levels, haveLevels, true);
   y += kCardHeight + 14;
 
+  // What the last sleep too long for the graph cost: "98% → 65% · 46 days".
+  BatteryHistory::LongSleep longSleep;
+  if (BatteryHistory::lastLongSleep(longSleep)) {
+    char length[24];
+    if (longSleep.minutes >= 48 * 60) {
+      snprintf(length, sizeof(length), "%u %s", static_cast<unsigned>(longSleep.minutes / 1440), tr(STR_BATTERY_DAYS));
+    } else {
+      formatCompactReadingDuration(longSleep.minutes * 60, length, sizeof(length));
+    }
+    char value[48];
+    snprintf(value, sizeof(value), "%u%% \xE2\x86\x92 %u%%  \xC2\xB7  %s", longSleep.fromPercent, longSleep.toPercent,
+             length);
+    renderer.drawText(UI_10_FONT_ID, kSide, y, tr(STR_BATTERY_LONG_SLEEP), true);
+    renderer.drawText(UI_10_FONT_ID, width - kSide - renderer.getTextWidth(UI_10_FONT_ID, value, EpdFontFamily::BOLD), y,
+                      value, true, EpdFontFamily::BOLD);
+    y += renderer.getLineHeight(UI_10_FONT_ID) + 4;
+  }
+
   // Time in each app today: a gray row per app that was opened.
   y += 10;
   renderer.drawText(UI_10_FONT_ID, kSide, y, tr(STR_APPS_TIME), true, EpdFontFamily::BOLD);

@@ -7,6 +7,7 @@
 
 #include "activities/reader/ReadingStatsUtils.h"
 #include "util/AppUsage.h"
+#include "util/BatteryLongSleep.h"
 
 #ifndef SIMULATOR
 #include <esp_attr.h>
@@ -25,6 +26,7 @@ struct History {
 // RTC_NOINIT, not RTC_DATA: plain RTC data is set to its initial value again on a software reset (an update, a Wi-Fi
 // session's restart); only deep sleep keeps it. The magic tells a valid copy from the garbage of a power-on.
 RTC_NOINIT_ATTR History history;
+RTC_NOINIT_ATTR BatteryLongSleep::Record longSleepRecord;
 
 // The current bucket, from the local clock; false while there is none.
 bool currentBucket(uint32_t& bucket) {
@@ -42,8 +44,11 @@ void clear(const uint32_t bucket) {
 }
 
 // Brings the ring up to `bucket`: buckets since the last sample are empty; a clock that went back, or a gap
-// of a day, starts again.
+// of a day, starts again. The level before such a gap goes into the long sleep record first.
 void advance(const uint32_t bucket) {
+  if (history.magic == kMagic && bucket > history.newest && bucket - history.newest >= BatteryHistory::kBuckets) {
+    BatteryLongSleep::begin(longSleepRecord, history.levels, BatteryHistory::kBuckets, history.newest);
+  }
   if (history.magic != kMagic || bucket < history.newest || bucket - history.newest >= BatteryHistory::kBuckets) {
     clear(bucket);
     return;
@@ -60,7 +65,9 @@ void note(const uint16_t percent) {
   uint32_t bucket;
   if (!currentBucket(bucket)) return;
   advance(bucket);
-  history.levels[bucket % kBuckets] = static_cast<uint8_t>(percent > 100 ? 100 : percent);
+  const uint8_t level = static_cast<uint8_t>(percent > 100 ? 100 : percent);
+  history.levels[bucket % kBuckets] = level;
+  BatteryLongSleep::note(longSleepRecord, bucket, level);
 }
 
 static_assert(sizeof(History) == kStateSize, "History is the file's layout");
@@ -77,6 +84,32 @@ bool restoreState(const uint8_t (&in)[kStateSize]) {
   memcpy(&restored, in, kStateSize);
   if (restored.magic != kMagic) return false;
   history = restored;  // advance() later empties the buckets the time away covered
+  return true;
+}
+
+static_assert(sizeof(BatteryLongSleep::Record) == kLongSleepStateSize, "Record is the file's layout");
+static_assert(BatteryLongSleep::kNoLevel == kNone, "the record reads the ring's empty buckets");
+
+bool saveLongSleep(uint8_t (&out)[kLongSleepStateSize]) {
+  if (longSleepRecord.magic != BatteryLongSleep::kMagic) return false;
+  memcpy(out, &longSleepRecord, kLongSleepStateSize);
+  return true;
+}
+
+bool restoreLongSleep(const uint8_t (&in)[kLongSleepStateSize]) {
+  if (longSleepRecord.magic == BatteryLongSleep::kMagic) return false;
+  BatteryLongSleep::Record restored;
+  memcpy(&restored, in, kLongSleepStateSize);
+  if (restored.magic != BatteryLongSleep::kMagic) return false;
+  longSleepRecord = restored;
+  return true;
+}
+
+bool lastLongSleep(LongSleep& out) {
+  if (!BatteryLongSleep::finished(longSleepRecord)) return false;
+  out.fromPercent = longSleepRecord.fromLevel;
+  out.toPercent = longSleepRecord.toLevel;
+  out.minutes = (longSleepRecord.toBucket - longSleepRecord.fromBucket) * kBucketMinutes;
   return true;
 }
 

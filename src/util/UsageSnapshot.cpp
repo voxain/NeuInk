@@ -20,6 +20,8 @@ struct Header {
   uint16_t historySize;
   uint16_t usageSize;
 };
+// After the header: the battery graph, the app times and, from after 0.4.3 on, the last long sleep (left out while there is
+// none). It is last so a file from before it, and an older firmware reading a newer file, both still work.
 }  // namespace
 
 namespace UsageSnapshot {
@@ -36,6 +38,8 @@ void save() {
     return;
   }
   memcpy(data.data() + sizeof(header), history, sizeof(history));
+  uint8_t longSleep[BatteryHistory::kLongSleepStateSize];
+  if (BatteryHistory::saveLongSleep(longSleep)) data.insert(data.end(), longSleep, longSleep + sizeof(longSleep));
 
   HalFile file;
   if (!Storage.openFileForWrite(kTag, kPath, file)) {
@@ -59,9 +63,13 @@ void restore() {
   // The app times' layout changes when apps get slots: then only they start over, the battery graph stays.
   const bool usageOk = historyOk && header.usageSize == data.size() &&
                        file.read(data.data(), data.size()) == static_cast<int>(data.size());
+  uint8_t longSleep[BatteryHistory::kLongSleepStateSize];
+  const bool longSleepOk = historyOk && file.seekSet(sizeof(header) + sizeof(history) + header.usageSize) &&
+                           file.read(longSleep, sizeof(longSleep)) == static_cast<int>(sizeof(longSleep));
   file.close();
   if (!historyOk) return;  // another firmware's layout: start over
   BatteryHistory::restoreState(history);
+  if (longSleepOk) BatteryHistory::restoreLongSleep(longSleep);
   if (usageOk) AppUsage::restoreState(data.data());
 }
 

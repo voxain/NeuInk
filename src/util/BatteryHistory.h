@@ -28,6 +28,19 @@ constexpr size_t kStateSize = 8 + kBuckets;
 bool saveState(uint8_t (&out)[kStateSize]);  // false while RTC memory holds nothing valid
 bool restoreState(const uint8_t (&in)[kStateSize]);
 
+// The last time the reader was away for a day or more, longer than the graph covers: the level before and the first one
+// after, and the time between. Kept until the next one (one the reader was charged in does not count), in RTC memory
+// and UsageSnapshot's file. False while there has been none.
+struct LongSleep {
+  uint8_t fromPercent = 0;
+  uint8_t toPercent = 0;
+  uint32_t minutes = 0;
+};
+bool lastLongSleep(LongSleep& out);
+constexpr size_t kLongSleepStateSize = 20;
+bool saveLongSleep(uint8_t (&out)[kLongSleepStateSize]);
+bool restoreLongSleep(const uint8_t (&in)[kLongSleepStateSize]);
+
 // Stores a level the gauge was just read at, in this bucket. Needs the clock; without one it does nothing.
 void note(uint16_t percent);
 

@@ -1058,7 +1058,8 @@ and 0.4.0.
   Center's with round steps, and Orientation and Alignment as picture buttons in the list. The icons are Lucide,
   turned in software where one icon serves several directions.
 - **Battery.** The charge in large type, a 24-hour graph with an estimate for the next 24 (the drain with charging
-  left out, the figure the runtimes come from), runtime with the screen on and asleep, and time and charge per app,
+  left out, the figure the runtimes come from), runtime with the screen on and asleep, what the last sleep of a day or
+  more cost, and time and charge per app,
   the most used first. It is kept in RTC memory and a small file, so
   it survives sleep, restarts, updates and a power-off.
 - **Storage.** One segmented bar and a row per category, scanned in the background.

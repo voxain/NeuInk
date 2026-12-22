@@ -22,6 +22,10 @@ class HalFrontlight {
   // Warm/cool mix, 0 = cool .. 100 = warm. No-op on single-channel boards.
   void setWarmth(uint8_t warmPercent);
   void setOn(bool on);
+  // Last thing before deep sleep: takes the PWM off the light's pins and holds them at their off level. Without it
+  // the pads float all through the sleep while the light's driver may still have power (the X4 Pro's peripheral rail
+  // stays on for a fast wake). Leaves the state above alone; begin() releases the pins again at the next boot.
+  void holdOffForDeepSleep();
 
   uint8_t brightness() const { return lastBrightness; }
   uint8_t warmth() const { return manager.colorTemperature(); }
