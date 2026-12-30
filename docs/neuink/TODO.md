@@ -14,6 +14,15 @@ Battery health and usage. The page exists (X4 Pro, 0.3.0); what is left is healt
   cycles from the voltage-based percentage are not counted yet.
 - Shared page: show real gauge values where there are any, estimates elsewhere, and say which is which.
 
+## Sleep current of the X4 Pro
+
+About 46 days asleep on 0.4.x took the battery from nearly full to 65 %: roughly 350 uA on average for 1100 mAh. The
+front light's pins are held off during sleep since then; whether that was the cause is not measured.
+
+- Compare a week asleep before and after (the Battery page's Last long sleep line), or measure the current at the battery.
+- If it is still high: GPIO1, the peripheral rail, is held on through sleep for a fast wake (`startDeepSleep()` in
+  `HalPowerManager.cpp`). Turning it off should save more but makes the wake a cold boot, so it would be a setting.
+
 ## Lexend Deca UI font and Vega greeting (experimental)
 
 The menu font is Lexend Deca now, and the Vega Home greeting is set in Bitter. Both shipped in 0.4.0 without
@@ -27,9 +36,3 @@ measurements: nobody has measured their performance or RAM cost on a device yet.
   size instead (`greetingFontId()` in `VegaTheme.cpp`).
 - If either is not worth it, `git revert` of the commit "Lexend Deca UI font, taller header status row, Vega greeting"
   brings back Inter (the Inter source fonts are still in `lib/EpdFont/builtinFonts/source/Inter`).
-
-## Host tests after the font change
-
-`UiSymbolFallbackTest` still includes `builtinFonts/inter_10_bold.h`, which the Lexend Deca change removed, so it no
-longer builds; point it at the Lexend UI faces. (`font_catalog_index`, `scalable_fonts` and `scalable_font_adapter`
-do not link on the Linux build machine, which lacks libasan.)

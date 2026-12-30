@@ -647,7 +647,8 @@ Once any of the options above is set up, press **Confirm** while reading to open
 **Settings > Battery** shows the charge in large type, a graph of the last 24 hours (a point every five
 minutes while the reader is awake; a gap means it was asleep) with a dashed estimate for the next 24, and two
 runtime estimates: how long the charge lasts with the screen on and asleep, worked out from the drain in the last
-24 hours. Below, the time spent in the reader and in each app (today and over the last week) and the percent of
+24 hours. After a sleep of a day or more, **Last long sleep** under the graph shows the charge before and after it and
+how long it lasted, until the next one (a sleep the reader was charged in does not count). Below, the time spent in the reader and in each app (today and over the last week) and the percent of
 charge each costs per hour. Nothing extra is read from the battery for this, and the figures survive sleep,
 restarts and updates.
 

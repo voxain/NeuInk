@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- X4 Pro sleep: the front light's two control pins are held off during deep sleep. They floated before, while the
+  peripheral rail stays powered for a fast wake, so the light's driver could draw current all through the sleep. The
+  saving is not measured yet.
+- Settings > Battery: after a sleep of a day or more, longer than the graph covers, a line under the graph keeps the
+  level before it, the level after it and how long it was. It stays until the next such sleep; one the reader was
+  charged in does not replace it.
 - CI: a GitHub Actions workflow (`.github/workflows/ci.yml`) runs the host unit tests and builds the X4 Pro
   firmware (with the partition size check) on pushes to `main` and `development` and on pull requests; the
   firmware is kept as a download for 14 days. On pull requests it also reports changed lines that do not match
