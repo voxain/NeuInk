@@ -136,8 +136,8 @@ void BatteryActivity::render(RenderLock&&) {
     snprintf(value, sizeof(value), "%u%% \xE2\x86\x92 %u%%  \xC2\xB7  %s", longSleep.fromPercent, longSleep.toPercent,
              length);
     renderer.drawText(UI_10_FONT_ID, kSide, y, tr(STR_BATTERY_LONG_SLEEP), true);
-    renderer.drawText(UI_10_FONT_ID, width - kSide - renderer.getTextWidth(UI_10_FONT_ID, value, EpdFontFamily::BOLD), y,
-                      value, true, EpdFontFamily::BOLD);
+    const int valueWidth = renderer.getTextWidth(UI_10_FONT_ID, value, EpdFontFamily::BOLD);
+    renderer.drawText(UI_10_FONT_ID, width - kSide - valueWidth, y, value, true, EpdFontFamily::BOLD);
     y += renderer.getLineHeight(UI_10_FONT_ID) + 4;
   }
 

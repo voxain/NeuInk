@@ -2,6 +2,8 @@
 
 #if NEUINK_BATTERY_HISTORY
 
+#include <HalGPIO.h>
+
 #include <algorithm>
 #include <cstring>
 
@@ -67,7 +69,7 @@ void note(const uint16_t percent) {
   advance(bucket);
   const uint8_t level = static_cast<uint8_t>(percent > 100 ? 100 : percent);
   history.levels[bucket % kBuckets] = level;
-  BatteryLongSleep::note(longSleepRecord, bucket, level);
+  BatteryLongSleep::note(longSleepRecord, bucket, level, gpio.isUsbConnected());
 }
 
 static_assert(sizeof(History) == kStateSize, "History is the file's layout");

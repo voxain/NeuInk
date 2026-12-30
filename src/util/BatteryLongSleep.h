@@ -40,11 +40,14 @@ inline void begin(Record& record, const uint8_t* levels, const size_t count, con
   }
 }
 
-// The gauge was read. The first level after a long gap finishes the record; a rise means the reader was charged
-// meanwhile, which says nothing about the drain, so the record before it stays.
-inline void note(Record& record, const uint32_t bucket, const uint8_t level) {
+// The gauge was read. The first level after a long gap finishes the record, unless the reader was charged meanwhile:
+// that says nothing about the drain, so the record before it stays. Signs of a charge are a rise, external power now,
+// and a full battery (a charger that has finished is not detectable, and full after a day or more means it hung on one
+// or lost too little to tell).
+inline void note(Record& record, const uint32_t bucket, const uint8_t level, const bool externalPower) {
   if (record.magic != kMagic || record.pendingLevel == kNoLevel) return;
-  if (bucket > record.pendingBucket && level <= record.pendingLevel) {
+  const bool charged = externalPower || level > record.pendingLevel || level >= 100;
+  if (bucket > record.pendingBucket && !charged) {
     record.fromBucket = record.pendingBucket;
     record.toBucket = bucket;
     record.fromLevel = record.pendingLevel;

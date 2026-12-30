@@ -20,8 +20,8 @@ struct Header {
   uint16_t historySize;
   uint16_t usageSize;
 };
-// After the header: the battery graph, the app times and, from after 0.4.3 on, the last long sleep (left out while there is
-// none). It is last so a file from before it, and an older firmware reading a newer file, both still work.
+// After the header: the battery graph, the app times and, from after 0.4.3 on, the last long sleep (left out while there
+// is none). It is last so a file from before it, and an older firmware reading a newer file, both still work.
 }  // namespace
 
 namespace UsageSnapshot {
